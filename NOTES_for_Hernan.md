@@ -59,6 +59,42 @@ Setup used: time averaging for HF radar only, `time_window = 12` h
    intended for cycling DA, or should the window extend into the
    previous/next cycle (with obs from those cycles)?
 
+## Questions from Homework 3 (VERIFICATION, nonlinear H(x))
+
+Setup used: ROMS develop `45c8a58` (2026-12-01), CPP `NLM_DRIVER VERIFICATION
+IODA_OBS FULL_GRID`, WCOFS window 2024-03-29 03z to 2024-04-01 03z, 5 IODA
+files (adt, sst, temp, salt, uv_codar with 12 h half-window time averaging).
+
+1. **`*_hofx.nc4` files are created but H(x) is never written (fill values).**
+   `hofx_output_ioda` (`roms_hofx.F`) writes the `hofx` and `ObsVetting`
+   groups only `IF (wrtNLmod(ng))`. `wrtNLmod` is initialized to `.FALSE.`
+   (`mod_fourdvar.F`) and in `nl_roms.h` it is set to `.TRUE.` only inside
+   `#if defined VERIFICATION && !defined IODA_OBS` (legacy path). With
+   IODA_OBS nothing sets it, so all `hofx` values are 1e37 and `ObsVetting`
+   is empty, although `nlm_hofx%stats` reports the statistics in the log.
+   Local fix used (after the existing block in `nl_roms.h`):
+
+   ```fortran
+   #if defined VERIFICATION && defined IODA_OBS
+         DO ng=1,Ngrids
+           wrtNLmod(ng)=.TRUE.
+         END DO
+   #endif
+   ```
+   Is this the intended fix?
+
+2. **`ObsError` in `*_hofx.nc4` is inverse variance, not standard deviation.**
+   Input IODA files have `ObsError` = std (e.g. ADT 0.03 m). In the output
+   `_hofx` files the same group holds 1/sigma^2 (ADT 1111.1, UV 400, T 100,
+   S 2500). This matches the comment in `roms_obs.F` (error squared and
+   inverted for non-weak-constraint algorithms), but the output keeps the
+   same group name. Should the output keep std (as IODA expects), or use a
+   different group/attribute for the inverse variance?
+
+3. **4 Argo T and 4 Argo S obs have `ObsVetting = 0` and `hofx = 0`.**
+   Rejected obs get H(x) = 0 instead of the fill value. A fill value would
+   be safer for users reading the files.
+
 ## Bugs / typos
 
 ### roms2ioda.m

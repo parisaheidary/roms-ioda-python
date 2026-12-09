@@ -1,0 +1,24 @@
+diff --git a/ROMS/Drivers/nl_roms.h b/ROMS/Drivers/nl_roms.h
+index 769dadfb..fe4d8346 100644
+--- a/ROMS/Drivers/nl_roms.h
++++ b/ROMS/Drivers/nl_roms.h
+@@ -230,6 +230,19 @@
+         END DO
+       END IF
+ #endif
++
++!!! Parisa added: It never wrote the values. hofx_output_ioda writes the hofx 
++!!! and ObsVetting groups only IF (wrtNLmod(ng)) 
++!!! The _hofx files were created with every group defined but the data stayed at the fill value
++#if defined VERIFICATION && defined IODA_OBS
++!
++!  Activate writing of nonlinear H(x) into the output IODA files.
++!
++      DO ng=1,Ngrids
++        wrtNLmod(ng)=.TRUE.
++      END DO
++#endif
++
+ #ifdef ENKF_RESTART
+ !
+ !  Create Ensenble Kalman Filter (EnKF) reastart NetCDF file.

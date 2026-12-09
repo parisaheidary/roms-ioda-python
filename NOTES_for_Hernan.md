@@ -1,0 +1,112 @@
+# Notes on roms_matlab/ioda (commit 8e34555, 2026-11-18)
+
+Found while porting the IODA tools to Python and testing with a WCOFS
+observation file (wcofs_da.obs.20240401.t03z.nc: 3,478,546 obs, SSH, SST,
+HF radar, Argo T/S). Line references are to the MATLAB files.
+
+## Questions
+
+1. **obs_k2z.m: W-level vs rho-level index.**
+   `k1 = max(0, fix(Z-0.5)); r2 = (k2-k1)*(Z-k1)` treats `Zgrid` as a W-level
+   index. ROMS H(x) (`roms_hofx.F`, `k1 = INT(Zgrid)`) uses a rho-level index.
+   For interior points the computed `depth` is about half a cell shallow, and for
+   1 < Z < 1.5 r1 is negative (extrapolation). Example with h = 100 m, N = 4,
+   uniform s: Z = 1.0 gives -75 m (w level 1) instead of -87.5 m (rho level 1).
+   Only `MetaData/depth` is affected. H(x) uses `z_grid`. Is this intended?
+
+2. **obs_k2z.m uses zeta = 0.** `depths(Hname, Hname, 5)` is called without
+   `tindex`, so the zeta in the history file is not used. Intended? (Then any
+   file with the grid geometry is enough for the conversion.)
+
+3. **Time-averaging clamp assumes suffix = start of the DA window.**
+   `Tstr = min(max(0, dateTime-delta), window)` (same for `Tend`). If `suffix`
+   is the cycle end (e.g. WCOFS 2024040103 for the window 0329 03z to
+   0401 03z), `dateTime` is negative and all values clamp to 0. Should the
+   clamp use the window start instead of assuming 0?
+
+4. **Surface vs sub-surface split is by level only (`Zgrid == N`).**
+   Profile data (Argo) exactly at the top level go to the SST/SSS files with the
+   satellite data. In the WCOFS file: 10 Argo T go to SST and 9 Argo S produce an
+   SSS file. Should the split also use provenance (or platform)?
+
+5. **SSH repeat detection.** `unique(complex(lat, lon))` over all SSH obs
+   flags any obs sharing lat/lon with an earlier one as "repeated" (negative
+   provenance). With along-track data binned to grid points, different passes
+   and satellites share locations: 94,074 of 107,150 WCOFS SSH obs (88%) are
+   flagged. They are removed when `radius` or `time_window` is set for SSH.
+   Should the test also include time or provenance?
+
+6. **Should ROMS fall back to `depth` when `z_grid` is missing?**
+   `Zgrid` is initialized to 0 when `z_grid` is not in the file. The `<= 0`
+   branch in `roms_hofx.F` would then put sub-surface obs at the top level. Is
+   `depth` copied to `Zgrid` somewhere when `z_grid` is absent?
+
+## Bugs / typos
+
+### roms2ioda.m
+- `isempty(isfield(S,'reference_time'))` is never true. Probably meant
+  `isempty(S.reference_time)`.
+- SSS flag block: sets `sst_ind` but tests `any(sss_ind)` (undefined).
+- Salinity block: tests `isempty(isalt)` instead of `isempty(ksalt)`.
+- Salinity block: `Obs.areaAvgRadius = TEMPareaAvg * 1000` (should be SALTareaAvg).
+- CODAR block: `if ~(isempty(iuvel) || isempty(iuvel))` (second should be ivvel).
+- CODAR block: `Obs.PreQC{2} = Uobs.PreQC` (should be Vobs).
+- CODAR assumes u and v obs are paired in the same order/location (not checked).
+- SSH block does not set `Obs.areaAvgRadius = SSHareaAvg` before the `if` (the
+  other types do). No effect, since it is set inside the `if`.
+- Flag lookups `P.flag_values(P.ssh)` index flag arrays with provenance values
+  (assumes codes 1..n).
+
+### create_ioda_obs.m
+- ObsValue long_name: tests `Vname == 'absolute_dynamic_topography'`, but
+  `ncvname` is `absoluteDynamicTopography`, so the ADT long_name is never set.
+- `provenance` block uses `S.stateID` without checking it exists.
+- `S.source` accessed without `isfield`.
+- `z_grid` valid range guarded by `isempty(Lm)` but uses `N`. x/y valid range
+  is double, z is single.
+- Header: `stateId` vs code `stateID`; longitude described as "observation
+  latitude"; `datetime_ref`, `source`, `average_window` used but not documented.
+
+### ioda_metadata.m
+- `'meridional_sea_water_velocity'` is not a CF standard name
+  (`northward_sea_water_velocity`).
+- `switch numel(varargin)` has no `otherwise`.
+
+### ioda_write.m
+- `surveyTime` written under `isfield(S,'surveyIndex')`.
+- EffectiveQC block writes `S.EffectiveError{i}`.
+
+### ioda_read.m
+- `spatialAverage`: reads `/MetaData/stateID` into `S.areaAvgRadius`.
+- ObsBias group: reads `/ObsError/`.
+- `hofx1_1/2/3`: read `hofx0_1/2/3`.
+- `ncvname` taken from `I.Groups(2)` (depends on group order).
+- Header field names (`souce`, `epoch`, `dateTimeRef`, `variable_names`)
+  differ from the code.
+
+### plot_ioda.m
+- `shortname` list has `uv_sur` but roms2ioda writes `uv_codar`, so plotting a
+  `*_uv_codar_*` file fails (`shortname` undefined).
+- `ptemp` files match `temp`, so their PNG names overwrite the temp PNGs.
+- `strfind` on the full path (directory names can change `shortname`).
+- `ombg` block checks for the `oman` group.
+- "Available Groups" listing labels columns i, i+2, i+3 (should be i, i+1, i+2).
+
+### obs_k2z.m
+- `Obs = obs_read(Obs)` should be `obs_read(ObsData)`.
+- `if (j2 > Jm) i2 = i1;` should be `j2 = j1` (never reached).
+- `Zobs` not preallocated: if the last obs are outside the grid, `Obs.depth`
+  is shorter than `Ndatum`.
+
+### obs_read.m
+- `if (strcmp({I.Variables(ivar).Attributes.Name},'flag_values'))` without
+  `any()`: true only if it is the variable's only attribute, so flag attributes
+  are practically never read. Same for the `obs_provenance` global attribute.
+- Checks `grd_Lm_Mm_N` but reads `grid_Lm_Mm_N`.
+
+### get_roms_grid.m
+- `Gout.coarse_factor = 0; Gout.refine_factor = 0; Gout.coarse_factor = [];`
+  (last one probably `refine_factor`).
+- `if (~got.Vstretching) Gout.Vtransform = 1;` (should be Vstretching).
+- `if (~(got.s_rho || got.Cs_w))` for rho stretching (probably `got.Cs_r`).
+- `if (got.x_psi && got.x_psi)` (second probably `got.y_psi`).

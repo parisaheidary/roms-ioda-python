@@ -51,6 +51,14 @@ Setup used: time averaging for HF radar only, `time_window = 12` h
    With the repeat detection above (HW1 Q4), this would leave 13,076 of
    107,150 WCOFS SSH obs. Is this the intended behavior for binned altimetry?
 
+3. **Time windows are truncated at the DA cycle edges.**
+   `dateTimeAverageBegin/End` are clamped to [0, cycle length], so obs within
+   `time_window` of the cycle start or end get a shorter window (down to 12 h
+   for obs at 0 h and 72 h). In the WCOFS test (HF radar, 24 h window,
+   72 h cycle) 101,588 of 310,238 obs (33%) have a truncated window. Is this
+   intended for cycling DA, or should the window extend into the
+   previous/next cycle (with obs from those cycles)?
+
 ## Bugs / typos
 
 ### roms2ioda.m

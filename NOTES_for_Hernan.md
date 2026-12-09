@@ -4,7 +4,7 @@ Found while porting the IODA tools to Python and testing with a WCOFS
 observation file (wcofs_da.obs.20240401.t03z.nc: 3,478,546 obs, SSH, SST,
 HF radar, Argo T/S). Line references are to the MATLAB files.
 
-## Questions
+## Questions from Homework 1 (conversion)
 
 1. **obs_k2z.m: W-level vs rho-level index.**
    `k1 = max(0, fix(Z-0.5)); r2 = (k2-k1)*(Z-k1)` treats `Zgrid` as a W-level
@@ -18,28 +18,38 @@ HF radar, Argo T/S). Line references are to the MATLAB files.
    `tindex`, so the zeta in the history file is not used. Intended? (Then any
    file with the grid geometry is enough for the conversion.)
 
-3. **Time-averaging clamp assumes suffix = start of the DA window.**
-   `Tstr = min(max(0, dateTime-delta), window)` (same for `Tend`). If `suffix`
-   is the cycle end (e.g. WCOFS 2024040103 for the window 0329 03z to
-   0401 03z), `dateTime` is negative and all values clamp to 0. Should the
-   clamp use the window start instead of assuming 0?
-
-4. **Surface vs sub-surface split is by level only (`Zgrid == N`).**
+3. **Surface vs sub-surface split is by level only (`Zgrid == N`).**
    Profile data (Argo) exactly at the top level go to the SST/SSS files with the
    satellite data. In the WCOFS file: 10 Argo T go to SST and 9 Argo S produce an
    SSS file. Should the split also use provenance (or platform)?
 
-5. **SSH repeat detection.** `unique(complex(lat, lon))` over all SSH obs
+4. **SSH repeat detection.** `unique(complex(lat, lon))` over all SSH obs
    flags any obs sharing lat/lon with an earlier one as "repeated" (negative
    provenance). With along-track data binned to grid points, different passes
    and satellites share locations: 94,074 of 107,150 WCOFS SSH obs (88%) are
-   flagged. They are removed when `radius` or `time_window` is set for SSH.
-   Should the test also include time or provenance?
+   flagged. Should the test also include time or provenance?
 
-6. **Should ROMS fall back to `depth` when `z_grid` is missing?**
+5. **Should ROMS fall back to `depth` when `z_grid` is missing?**
    `Zgrid` is initialized to 0 when `z_grid` is not in the file. The `<= 0`
    branch in `roms_hofx.F` would then put sub-surface obs at the top level. Is
    `depth` copied to `Zgrid` somewhere when `z_grid` is absent?
+
+## Questions from Homework 2 (area/time averaging)
+
+Setup used: time averaging for HF radar only, `time_window = 12` h
+(24-hour window), no area averaging.
+
+1. **Time-averaging clamp assumes suffix = start of the DA window.**
+   `Tstr = min(max(0, dateTime-delta), window)` (same for `Tend`). If `suffix`
+   is the cycle end (e.g. WCOFS 2024040103 for the window 0329 03z to
+   0401 03z), `dateTime` is negative and all Begin/End values clamp to 0.
+   We used suffix = 2024032903 (window start) for this reason. Should the
+   clamp use the window start instead of assuming 0?
+
+2. **SSH repeats are removed when SSH averaging is set.**
+   With `radius` or `time_window` set for SSH, only `provenance > 0` is kept.
+   With the repeat detection above (HW1 Q4), this would leave 13,076 of
+   107,150 WCOFS SSH obs. Is this the intended behavior for binned altimetry?
 
 ## Bugs / typos
 

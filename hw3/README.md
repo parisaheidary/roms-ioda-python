@@ -90,7 +90,25 @@ from the input IODA file.
 - With averaged H(x), RMSE grows by about 12% and correlation drops by about
   half: the hourly obs keep tidal/inertial variability that the 24 h averaged
   model cannot represent, so it shows up as misfit (representation error).
-  This is clear in `hfr_timeseries_one_location.png`.
+  This is clear in the time series below.
+
+**HF radar at the location with the most obs:** hourly obs (black), H(x) with
+no averaging (blue), H(x) with 24 h averaging (red).
+
+![HF radar time series](figs/hfr_timeseries_one_location.png)
+
+**RMS of obs - H(x) per survey**, both runs:
+
+![RMS per survey](figs/hfr_rms_per_survey.png)
+
+**Obs vs H(x)** (rows u, v; columns averaged, no averaging):
+
+![Scatter avg vs no avg](figs/hfr_scatter_avg_vs_noavg.png)
+
+**Change in vector RMSE per location** (averaged - no averaging; red = averaging
+farther from the hourly obs):
+
+![RMSE change map](figs/hfr_rmse_change_map.png)
 - Even without averaging, the background has moderate skill for hourly
   surface currents (r about 0.5-0.6).
 
@@ -114,7 +132,10 @@ from the input IODA file.
   `ObsVetting` (1 used, 0 rejected).
 - Open questions (HW3 Q1-Q4) are in `../NOTES_for_Hernan.md`.
 
-## Figures (not in the repo; produced by the scripts)
+## Figures
+
+The four HF radar comparison figures above are in `figs/`. The other figures
+are not in the repo (they are produced by the scripts):
 
 - `20240401/figs_hofx/`, `20240401_noavg/figs_hofx/`: one figure per variable
   (obs vs H(x), histogram of d, d per survey, map of d or d vs depth) and

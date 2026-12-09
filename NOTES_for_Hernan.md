@@ -95,6 +95,21 @@ files (adt, sst, temp, salt, uv_codar with 12 h half-window time averaging).
    Rejected obs get H(x) = 0 instead of the fill value. A fill value would
    be safer for users reading the files.
 
+4. **Time-averaged H(x) against hourly observations.**
+   Same WCOFS window and HF radar obs, H(x) with and without averaging:
+
+   | HF radar | RMSE u | r u | RMSE v | r v |
+   |---|---|---|---|---|
+   | no averaging | 0.159 | 0.53 | 0.163 | 0.63 |
+   | 24 h averaged H(x) | 0.177 | 0.27 | 0.184 | 0.42 |
+
+   The bias does not change, but RMSE grows about 12% and correlation drops
+   by about half, because the hourly obs keep tidal/inertial variability
+   that the averaged model cannot represent (representation error). Is the
+   time-averaged H(x) meant to be compared with hourly obs (then the obs
+   error should be inflated by the high-frequency variance), or should the
+   obs also be time-averaged to the same window before assimilation?
+
 ## Bugs / typos
 
 ### roms2ioda.m

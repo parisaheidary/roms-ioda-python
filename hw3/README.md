@@ -130,7 +130,6 @@ farther from the hourly obs):
   script reads sigma from the input IODA file in the same folder.
 - New groups in `_hofx` files: `hofx` (model at obs locations) and
   `ObsVetting` (1 used, 0 rejected).
-- Open questions (HW3 Q1-Q4) are in `../NOTES_for_Hernan.md`.
 
 ## Figures
 

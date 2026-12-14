@@ -24,8 +24,6 @@ default. They are listed below.
 | `plot_ioda.py` | `ioda/plot_ioda.m` | Quick-look plots (matplotlib) |
 | `plot_ioda_map.py` | none (Python only) | 2D cartopy map: jet colormap, coastline, 200 m isobath, domain outline, quiver for HF radar |
 
-`NOTES_for_Hernan.md` lists the issues found in the MATLAB code and the open questions.
-
 ## Requirements
 
 Python 3.9+, `numpy`, `scipy`, `pandas`, `netCDF4`, `matplotlib`, `cartopy` (only for `plot_ioda_map.py`).
@@ -80,7 +78,7 @@ plot_ioda_map("output/wcofs_uv_codar_2024040103.nc4", GRD, "figs/")
 
 - **`suffix`** sets the output file names AND the time reference
   (`dateTime` = seconds since `suffix`). It is a free choice. The time-averaging
-  clamp assumes `suffix` = start of the DA window (see NOTES).
+  clamp assumes `suffix` = start of the DA window.
 - **`HisName`** is only used for geometry (`h`, s-coordinate parameters,
   lon/lat/angle). `obs_k2z` uses zeta = 0, so one file per grid is enough.
 - **Depth.** `z_grid` keeps the original fractional levels from the native file,
